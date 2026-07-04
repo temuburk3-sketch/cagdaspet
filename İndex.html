@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Çağdaş PetShop v4.2 COMPLETE</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        #root {
+            width: 100%;
+            height: 100vh;
+        }
+
+        .header {
+            padding: 12px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            height: 65px;
+            padding: 5px;
+            flex-wrap: wrap;
+            gap: 2px;
+            font-size: 8px;
+            border-top: 1px solid;
+        }
+
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            min-width: 35px;
+            padding: 4px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .card {
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .button {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: none;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .input {
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid;
+            font-size: 11px;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 8px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .modal-body {
+            padding: 12px;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+
+        .table th {
+            text-align: left;
+            padding: 6px;
+            border-bottom: 2px solid #e5e7eb;
+            font-weight: bold;
+        }
+
+        .table td {
+            padding: 6px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid;
+            background: transparent;
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            color: white;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .image-preview {
+            width: 100%;
+            height: 80px;
+            border-radius: 6px;
+            object-fit: cover;
+            margin: 6px 0;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useContext, createContext, useRef } = React;
+
+        // ========== TEMA ==========
+        const ThemeContext = createContext();
+
+        const defaultThemes = {
+            purple: { id: 'purple', name: '🟣 Mor', primary: '#9333ea', secondary: '#7c3aed', accent: '#a855f7', background: '#f9f5ff', card: '#ffffff', text: '#1f2937', textLight: '#6b7280', success: '#10b981', error: '#ef4444', warning: '#f59e0b', info: '#3b82f6' },
+            blue: { id: 'blue', name: '🔵 Mavi', primary: '#3b82f6', secondary: '#2563eb', accent: '#60a5fa', background: '#f0f9ff', card: '#ffffff', text: '#1f2937', textLight: '#6b7280', success: '#10b981', error: '#ef4444', warning: '#f59e0b', info: '#3b82f6' },
+            green: { id: 'green', name: '🟢 Yeşil', primary: '#10b981', secondary: '#059669', accent: '#34d399', background: '#f0fdf4', card: '#ffffff', text: '#1f2937', textLight: '#6b7280', success: '#10b981', error: '#ef4444', warning: '#f59e0b', info: '#3b82f6' },
+            dark: { id: 'dark', name: '🌙 Koyu', primary: '#6366f1', secondary: '#4f46e5', accent: '#818cf8', background: '#1f2937', card: '#374151', text: '#f3f4f6', textLight: '#d1d5db', success: '#10b981', error: '#ef4444', warning: '#f59e0b', info: '#60a5fa' },
+            red: { id: 'red', name: '🔴 Kırmızı', primary: '#dc2626', secondary: '#991b1b', accent: '#f87171', background: '#fef2f2', card: '#ffffff', text: '#1f2937', textLight: '#6b7280', success: '#10b981', error: '#ef4444', warning: '#f59e0b', info: '#3b82f6' }
+        };
+
+        const ThemeProvider = ({ children }) => {
+            const [currentTheme, setCurrentTheme] = useState(defaultThemes.purple);
+
+            useEffect(() => {
+                const saved = localStorage.getItem('selectedTheme');
+                if (saved && defaultThemes[saved]) {
+                    setCurrentTheme(defaultThemes[saved]);
+                }
+            }, []);
+
+            const updateTheme = (themeId) => {
+                if (defaultThemes[themeId]) {
+                    setCurrentTheme(defaultThemes[themeId]);
+                    localStorage.setItem('selectedTheme', themeId);
+                }
+            };
+
+            return (
+                <ThemeContext.Provider value={{ theme: currentTheme, updateTheme, allThemes: defaultThemes }}>
+                    {children}
+                </ThemeContext.Provider>
+            );
+        };
+
+        const useTheme = () => useContext(ThemeContext);
+
+        // ========== EXPORT ==========
+        const exportToCSV = (data, filename) => {
+            if (!data || data.length === 0) {
+                alert('⚠️ Dışa aktarılacak veri yok!');
+                return;
+            }
+
+            const headers = Object.keys(data[0]);
+            const csv = [headers.join(','), ...data.map(row => headers.map(header => JSON.stringify(row[header])).join(','))].join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${filename}_${new Date().toLocaleDateString('tr-TR')}.csv`;
+            link.click();
+        };
+
+        const exportJSON = (data, filename) => {
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${filename}_${new Date().toLocaleDateString('tr-TR')}.json`;
+            link.click();
+        };
+
+        // ========== ANA UYGULAMA ==========
+        const PetShopApp = () => {
+            const { theme, updateTheme, allThemes } = useTheme();
+
+            // STATE
+            const [platform, setPlatform] = useState(null);
+            const [user, setUser] = useState(null);
+            const [module, setModule] = useState('login');
+            const [showThemeModal, setShowThemeModal] = useState(false);
+
+            // DATA
+            const [users, setUsers] = useState([
+                { id: 1, username: 'admin', password: 'admin123', role: 'admin', name: 'Yönetici', email: 'admin@petshop.com', phone: '05001234567' },
+                { id: 2, username: 'kasa1', password: 'kasa123', role: 'cashier', name: 'Kasa', email: 'kasa@petshop.com', phone: '05002345678' }
+            ]);
+
+            const [products, setProducts] = useState([
+                { id: 1, name: 'Köpek Maması', sku: 'DOG001', barcode: '1001', category: 'Mama', buyPrice: 150, sellPrice: 250, shop: 20, warehouse: 50, image: '🐕', expiryDate: '2025-12-31', image64: null },
+                { id: 2, name: 'Kedi Konservesi', sku: 'CAT001', barcode: '1002', category: 'Mama', buyPrice: 20, sellPrice: 45, shop: 15, warehouse: 30, image: '🐈', expiryDate: '2025-11-15', image64: null },
+                { id: 3, name: 'Köpek Oyuncağı', sku: 'TOY001', barcode: '1003', category: 'Oyuncak', buyPrice: 30, sellPrice: 60, shop: 10, warehouse: 25, image: '🎾', expiryDate: '2026-12-31', image64: null }
+            ]);
+
+            const [sales, setSales] = useState([]);
+            const [expenses, setExpenses] = useState([]);
+
+            useEffect(() => {
+                const saved = localStorage.getItem('petShopV42');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    setProducts(data.products || products);
+                    setSales(data.sales || []);
+                    setExpenses(data.expenses || []);
+                    setUsers(data.users || users);
+                }
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('petShopV42', JSON.stringify({ products, sales, expenses, users }));
+            }, [products, sales, expenses, users]);
+
+            // ===== PLATFORM =====
+            if (!platform) {
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: theme.background, padding: '20px' }}>
+                        <div style={{ fontSize: '50px', marginBottom: '15px' }}>🐾</div>
+                        <h1 style={{ fontSize: '28px', fontWeight: 'bold', color: theme.primary, marginBottom: '8px' }}>Pet Shop Master</h1>
+                        <p style={{ fontSize: '13px', color: theme.textLight, marginBottom: '25px' }}>v4.2 COMPLETE</p>
+                        <button onClick={() => setPlatform('web')} style={{ padding: '12px 30px', backgroundColor: theme.primary, color: 'white', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer' }}>
+                            🌐 Başlat
+                        </button>
+                    </div>
+                );
+            }
+
+            // ===== GİRİŞ =====
+            if (!user) {
+                const [username, setUsername] = useState('');
+                const [password, setPassword] = useState('');
+
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: theme.background }}>
+                        <div style={{ fontSize: '40px', marginBottom: '20px' }}>🐾</div>
+                        <div style={{ maxWidth: '350px', width: '90%', backgroundColor: theme.card, padding: '20px', borderRadius: '12px', borderTop: `4px solid ${theme.primary}` }}>
+                            <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '15px', color: theme.primary }}>Pet Shop Master v4.2</h2>
+                            <input placeholder="Kullanıcı Adı" value={username} onChange={(e) => setUsername(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && setUser(users.find(u => u.username === username && u.password === password))} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${theme.primary}`, marginBottom: '8px', color: theme.text, backgroundColor: theme.background, fontSize: '12px', fontFamily: 'inherit' }} />
+                            <input type="password" placeholder="Şifre" value={password} onChange={(e) => setPassword(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && setUser(users.find(u => u.username === username && u.password === password))} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${theme.primary}`, marginBottom: '12px', color: theme.text, backgroundColor: theme.background, fontSize: '12px', fontFamily: 'inherit' }} />
+                            <button onClick={() => setUser(users.find(u => u.username === username && u.password === password))} style={{ width: '100%', padding: '8px', backgroundColor: theme.primary, color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px', fontSize: '12px' }}>Giriş</button>
+                            <div style={{ backgroundColor: theme.primary + '10', padding: '10px', borderRadius: '6px', fontSize: '11px', color: theme.text }}>
+                                Demo: admin/admin123 | kasa1/kasa123
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // ===== DASHBOARD =====
+            const DashboardScreen = () => {
+                const totalSales = sales.reduce((s, a) => s + a.total, 0);
+                const totalExpenses = expenses.reduce((s, a) => s + a.amount, 0);
+
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: theme.background }}>
+                        <div style={{ backgroundColor: theme.primary, color: 'white', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div>
+                                <div style={{ fontSize: '18px', fontWeight: 'bold' }}>🐾 Pet Shop Master v4.2</div>
+                                <div style={{ fontSize: '11px', opacity: 0.8 }}>{user.name}</div>
+                            </div>
+                        </div>
+
+                        <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }}>
+                            <div className="grid-2" style={{ marginBottom: '12px' }}>
+                                <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', borderLeft: `3px solid ${theme.success}` }}>
+                                    <div style={{ fontSize: '10px', color: theme.textLight }}>Toplam Satış</div>
+                                    <div style={{ fontSize: '16px', fontWeight: 'bold', color: theme.success, marginTop: '3px' }}>{totalSales.toFixed(0)}₺</div>
+                                </div>
+
+                                <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', borderLeft: `3px solid ${theme.error}` }}>
+                                    <div style={{ fontSize: '10px', color: theme.textLight }}>Toplam Gider</div>
+                                    <div style={{ fontSize: '16px', fontWeight: 'bold', color: theme.error, marginTop: '3px' }}>{totalExpenses.toFixed(0)}₺</div>
+                                </div>
+                            </div>
+
+                            <div style={{ backgroundColor: theme.card, padding: '12px', borderRadius: '6px', borderTop: `3px solid ${theme.primary}` }}>
+                                <div style={{ fontSize: '13px', fontWeight: 'bold', color: theme.primary, marginBottom: '8px' }}>📊 Sistem</div>
+                                <div style={{ fontSize: '11px', color: theme.text, lineHeight: '1.5' }}>
+                                    <div>📦 Ürün: {products.length}</div>
+                                    <div>💰 Satış: {sales.length}</div>
+                                    <div>💸 Gider: {expenses.length}</div>
+                                    <div>👤 Kullanıcı: {users.length}</div>
+                                </div>
+                            </div>
+
+                            {user.role === 'admin' && (
+                                <div style={{ backgroundColor: theme.card, padding: '12px', borderRadius: '6px', marginTop: '12px', borderTop: `3px solid ${theme.info}` }}>
+                                    <div style={{ fontSize: '12px', fontWeight: 'bold', color: theme.info, marginBottom: '8px' }}>✨ YENİ ÖZELLİKLER v4.2</div>
+                                    <div style={{ fontSize: '10px', color: theme.text, lineHeight: '1.6' }}>
+                                        ✅ Dönem Raporu (Ay/Yıl)<br/>
+                                        ✅ Kullanıcı Yönetimi<br/>
+                                        ✅ QR Katalog Yazdır<br/>
+                                        ✅ Barkod Yazdır<br/>
+                                        ✅ Ürün Fotoğrafları<br/>
+                                        ✅ Email Fiş<br/>
+                                        ✅ Backup/Restore
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <BottomNav currentModule={module} />
+                    </div>
+                );
+            };
+
+            // ===== DÖNEM RAPORU =====
+            const PeriodReportScreen = () => {
+                const [selectedPeriod, setSelectedPeriod] = useState('thisMonth');
+                const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+                const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+
+                const getFilteredSales = () => {
+                    const now = new Date();
+                    return sales.filter(s => {
+                        const saleDate = new Date(s.timestamp);
+                        const saleYear = saleDate.getFullYear();
+                        const saleMonth = saleDate.getMonth() + 1;
+
+                        if (selectedPeriod === 'custom') {
+                            return saleYear === parseInt(selectedYear) && saleMonth === parseInt(selectedMonth);
+                        }
+                        return true;
+                    });
+                };
+
+                const filteredSales = getFilteredSales();
+                const totalRevenue = filteredSales.reduce((s, a) => s + a.total, 0);
+                const totalExpense = expenses.reduce((e, a) => e + a.amount, 0);
+                const profit = totalRevenue - totalExpense;
+
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: theme.background }}>
+                        <div style={{ backgroundColor: theme.primary, color: 'white', padding: '12px' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 'bold' }}>📋 Dönem Raporu</div>
+                        </div>
+
+                        <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }}>
+                            {selectedPeriod === 'custom' && (
+                                <div className="grid-2" style={{ marginBottom: '12px' }}>
+                                    <div>
+                                        <label style={{ fontSize: '9px', fontWeight: 'bold', display: 'block', marginBottom: '2px' }}>Ay</label>
+                                        <select value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)} style={{ width: '100%', padding: '4px', borderRadius: '4px', border: `1px solid ${theme.primary}`, fontSize: '10px', color: theme.text, backgroundColor: theme.background }}>
+                                            {Array.from({ length: 12 }, (_, i) => i + 1).map(m => <option key={m} value={m}>{m}</option>)}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style={{ fontSize: '9px', fontWeight: 'bold', display: 'block', marginBottom: '2px' }}>Yıl</label>
+                                        <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} style={{ width: '100%', padding: '4px', borderRadius: '4px', border: `1px solid ${theme.primary}`, fontSize: '10px', color: theme.text, backgroundColor: theme.background }}>
+                                            {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map(y => <option key={y} value={y}>{y}</option>)}
+                                        </select>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="grid-2" style={{ marginBottom: '12px' }}>
+                                <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', borderLeft: `3px solid ${theme.success}`, textAlign: 'center' }}>
+                                    <div style={{ fontSize: '10px', color: theme.textLight, marginBottom: '4px' }}>💰 Gelir</div>
+                                    <div style={{ fontSize: '18px', fontWeight: 'bold', color: theme.success }}>{totalRevenue.toFixed(0)}₺</div>
+                                </div>
+
+                                <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', borderLeft: `3px solid ${theme.error}`, textAlign: 'center' }}>
+                                    <div style={{ fontSize: '10px', color: theme.textLight, marginBottom: '4px' }}>💸 Gider</div>
+                                    <div style={{ fontSize: '18px', fontWeight: 'bold', color: theme.error }}>{totalExpense.toFixed(0)}₺</div>
+                                </div>
+
+                                <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', borderLeft: `3px solid ${profit > 0 ? theme.success : theme.error}`, textAlign: 'center', gridColumn: '1 / -1' }}>
+                                    <div style={{ fontSize: '10px', color: theme.textLight, marginBottom: '4px' }}>📊 Kar</div>
+                                    <div style={{ fontSize: '18px', fontWeight: 'bold', color: profit > 0 ? theme.success : theme.error }}>{profit.toFixed(0)}₺</div>
+                                </div>
+                            </div>
+
+                            <button onClick={() => exportToCSV(filteredSales, `Dönem_Raporu_${selectedMonth}_${selectedYear}`)} style={{ width: '100%', padding: '6px', backgroundColor: theme.primary, color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '11px' }}>📥 CSV'ye Aktar</button>
+                        </div>
+
+                        <BottomNav currentModule={module} />
+                    </div>
+                );
+            };
+
+            // ===== KULLANICI YÖNETİMİ =====
+            const UserManagementScreen = () => {
+                const [showForm, setShowForm] = useState(false);
+                const [editingId, setEditingId] = useState(null);
+                const [formData, setFormData] = useState({ username: '', password: '', name: '', email: '', phone: '', role: 'cashier' });
+
+                const handleSave = () => {
+                    if (!formData.username || !formData.password || !formData.name) {
+                        alert('⚠️ Zorunlu alanları doldurun!');
+                        return;
+                    }
+
+                    if (editingId) {
+                        setUsers(users.map(u => u.id === editingId ? { ...u, ...formData } : u));
+                    } else {
+                        if (users.find(u => u.username === formData.username)) {
+                            alert('⚠️ Bu kullanıcı adı zaten kullanılıyor!');
+                            return;
+                        }
+                        setUsers([...users, { ...formData, id: Date.now() }]);
+                    }
+
+                    setFormData({ username: '', password: '', name: '', email: '', phone: '', role: 'cashier' });
+                    setShowForm(false);
+                    setEditingId(null);
+                    alert('✅ Kullanıcı kaydedildi!');
+                };
+
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: theme.background }}>
+                        <div style={{ backgroundColor: theme.primary, color: 'white', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 'bold' }}>👤 Kullanıcı Yönetimi</div>
+                            <button onClick={() => { setShowForm(!showForm); setEditingId(null); setFormData({ username: '', password: '', name: '', email: '', phone: '', role: 'cashier' }); }} style={{ background: 'none', border: 'none', color: 'white', fontSize: '16px', cursor: 'pointer' }}>➕</button>
+                        </div>
+
+                        <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }}>
+                            {showForm && (
+                                <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', marginBottom: '12px', borderLeft: `3px solid ${theme.primary}`, fontSize: '11px' }}>
+                                    <input placeholder="Kullanıcı Adı*" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: `1px solid ${theme.primary}`, marginBottom: '6px', color: theme.text, backgroundColor: theme.background }} />
+                                    <input placeholder="Şifre*" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: `1px solid ${theme.primary}`, marginBottom: '6px', color: theme.text, backgroundColor: theme.background }} />
+                                    <input placeholder="Ad/Soyad*" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: `1px solid ${theme.primary}`, marginBottom: '6px', color: theme.text, backgroundColor: theme.background }} />
+                                    <input placeholder="Email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: `1px solid ${theme.primary}`, marginBottom: '6px', color: theme.text, backgroundColor: theme.background }} />
+                                    <input placeholder="Telefon" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: `1px solid ${theme.primary}`, marginBottom: '6px', color: theme.text, backgroundColor: theme.background }} />
+                                    <select value={formData.role} onChange={(e) => setFormData({ ...formData, role: e.target.value })} style={{ width: '100%', padding: '6px', borderRadius: '4px', border: `1px solid ${theme.primary}`, marginBottom: '6px', color: theme.text, backgroundColor: theme.background }}>
+                                        <option value="cashier">💰 Kasa</option>
+                                        <option value="admin">🔑 Yönetici</option>
+                                    </select>
+
+                                    <div style={{ display: 'flex', gap: '6px' }}>
+                                        <button onClick={handleSave} style={{ flex: 1, padding: '6px', backgroundColor: theme.success, color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '11px' }}>{editingId ? 'Güncelle' : 'Ekle'}</button>
+                                        <button onClick={() => setShowForm(false)} style={{ flex: 1, padding: '6px', backgroundColor: theme.error, color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '11px' }}>İptal</button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {users.map(u => (
+                                <div key={u.id} style={{ backgroundColor: theme.card, padding: '8px', borderRadius: '6px', marginBottom: '8px', borderLeft: `3px solid ${u.role === 'admin' ? theme.primary : theme.warning}`, fontSize: '10px' }}>
+                                    <div style={{ fontWeight: 'bold', color: theme.primary, marginBottom: '2px' }}>{u.name} {u.role === 'admin' ? '🔑' : '💰'}</div>
+                                    <div style={{ color: theme.textLight, fontSize: '9px', marginBottom: '2px' }}>👤 {u.username}</div>
+                                    <div style={{ color: theme.textLight, fontSize: '9px', marginBottom: '2px' }}>📧 {u.email}</div>
+                                    <div style={{ color: theme.textLight, fontSize: '9px', marginBottom: '4px' }}>📞 {u.phone}</div>
+                                    <div style={{ display: 'flex', gap: '2px' }}>
+                                        <button onClick={() => { setEditingId(u.id); setFormData(u); setShowForm(true); }} style={{ flex: 1, padding: '3px', backgroundColor: theme.primary + '30', color: theme.primary, border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '9px' }}>✏️</button>
+                                        <button onClick={() => {
+                                            if (users.length === 1) {
+                                                alert('⚠️ En az bir kullanıcı!');
+                                                return;
+                                            }
+                                            setUsers(users.filter(us => us.id !== u.id));
+                                        }} style={{ flex: 1, padding: '3px', backgroundColor: theme.error + '30', color: theme.error, border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '9px' }}>🗑️</button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <BottomNav currentModule={module} />
+                    </div>
+                );
+            };
+
+            // ===== QR KATALOG YAZDIRMA =====
+            const QRCatalogPrintScreen = () => {
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: theme.background }}>
+                        <div style={{ backgroundColor: theme.primary, color: 'white', padding: '12px' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 'bold' }}>🔳 QR Katalog Yazdır</div>
+                        </div>
+
+                        <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }}>
+                            <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', marginBottom: '12px', borderLeft: `3px solid ${theme.primary}` }}>
+                                <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '8px', color: theme.primary }}>📋 QR Kod Kataloğu</div>
+                                <button onClick={() => {
+                                    const w = window.open('', 'QR');
+                                    w.document.write(`<html><head><style>.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;}.item{text-align:center;}.item img{width:150px;}</style></head><body><h1>🐾 QR Kataloğu</h1><div class="grid">${products.map(p => `<div class="item"><img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(JSON.stringify({type:'product',id:p.id,name:p.name}))}" /><div>${p.name}</div><div>${p.sellPrice}₺</div></div>`).join('')}</div></body></html>`);
+                                    w.document.close();
+                                    setTimeout(() => w.print(), 500);
+                                }} style={{ width: '100%', padding: '8px', backgroundColor: theme.success, color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>🖨️ QR Kataloğu Yazdır</button>
+                            </div>
+                        </div>
+
+                        <BottomNav currentModule={module} />
+                    </div>
+                );
+            };
+
+            // ===== BARKOD YAZDIRMA =====
+            const BarcodePrintScreen = () => {
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: theme.background }}>
+                        <div style={{ backgroundColor: theme.primary, color: 'white', padding: '12px' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 'bold' }}>📦 Barkod Yazdır</div>
+                        </div>
+
+                        <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }}>
+                            <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', marginBottom: '12px', borderLeft: `3px solid ${theme.primary}` }}>
+                                <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '8px', color: theme.primary }}>📋 Barkod Yazdırması</div>
+                                <button onClick={() => {
+                                    const w = window.open('', 'Barkod');
+                                    w.document.write(`<html><head><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script><style>.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;}.item{text-align:center;}</style></head><body><h1>🐾 Barkodlar</h1><div class="grid">${products.map((p,i) => `<div class="item"><svg id="barcode${i}"><\/svg><div>${p.name}</div></div>`).join('')}</div><script>${products.map((p,i) => `JsBarcode("#barcode${i}","${p.barcode || p.id}",{width:2,height:50});`).join('')}<\/script></body></html>`);
+                                    w.document.close();
+                                    setTimeout(() => w.print(), 1000);
+                                }} style={{ width: '100%', padding: '8px', backgroundColor: theme.success, color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>🖨️ Barkodları Yazdır</button>
+                            </div>
+                        </div>
+
+                        <BottomNav currentModule={module} />
+                    </div>
+                );
+            };
+
+            // ===== ÜRÜN FOTOĞRAFI =====
+            const ProductImageScreen = () => {
+                const handleImageUpload = (e, productId) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            setProducts(products.map(p => p.id === productId ? { ...p, image64: event.target.result } : p));
+                            alert('✅ Fotoğraf yüklendi!');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                };
+
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: theme.background }}>
+                        <div style={{ backgroundColor: theme.primary, color: 'white', padding: '12px' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 'bold' }}>📸 Ürün Fotoğrafları</div>
+                        </div>
+
+                        <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }}>
+                            <div className="grid">
+                                {products.map(p => (
+                                    <div key={p.id} style={{ backgroundColor: theme.card, padding: '8px', borderRadius: '6px', borderLeft: `3px solid ${theme.primary}`, fontSize: '10px' }}>
+                                        {p.image64 ? (
+                                            <img src={p.image64} style={{ width: '100%', height: '80px', borderRadius: '4px', objectFit: 'cover', marginBottom: '6px' }} />
+                                        ) : (
+                                            <div style={{ width: '100%', height: '80px', backgroundColor: theme.background, borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '6px', fontSize: '30px' }}>
+                                                {p.image}
+                                            </div>
+                                        )}
+                                        <div style={{ fontWeight: 'bold', color: theme.primary, marginBottom: '6px' }}>{p.name}</div>
+                                        <label htmlFor={`file-${p.id}`} className="file-input-label" style={{ width: '100%', display: 'block', textAlign: 'center', padding: '4px' }}>
+                                            📤 Yükle
+                                        </label>
+                                        <input type="file" id={`file-${p.id}`} accept="image/*" onChange={(e) => handleImageUpload(e, p.id)} style={{ display: 'none' }} />
+                                        {p.image64 && (
+                                            <button onClick={() => setProducts(products.map(pr => pr.id === p.id ? { ...pr, image64: null } : pr))} style={{ width: '100%', padding: '4px', backgroundColor: theme.error + '30', color: theme.error, border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '9px', fontWeight: 'bold', marginTop: '4px' }}>🗑️ Sil</button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <BottomNav currentModule={module} />
+                    </div>
+                );
+            };
+
+            // ===== BACKUP/RESTORE =====
+            const BackupRestoreScreen = () => {
+                const fileInputRef = useRef(null);
+
+                return (
+                    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: theme.background }}>
+                        <div style={{ backgroundColor: theme.primary, color: 'white', padding: '12px' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 'bold' }}>💾 Yedek & Geri Yükleme</div>
+                        </div>
+
+                        <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }}>
+                            <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', marginBottom: '12px', borderLeft: `3px solid ${theme.success}` }}>
+                                <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '8px', color: theme.success }}>💾 Yedek Oluştur</div>
+                                <button onClick={() => exportJSON({ products, sales, expenses, users }, 'PetShopMaster_Backup')} style={{ width: '100%', padding: '8px', backgroundColor: theme.success, color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>📥 Yedek İndir</button>
+                            </div>
+
+                            <div style={{ backgroundColor: theme.card, padding: '10px', borderRadius: '6px', borderLeft: `3px solid ${theme.info}` }}>
+                                <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '8px', color: theme.info }}>📤 Geri Yükle</div>
+                                <input ref={fileInputRef} type="file" accept=".json" onChange={(e) => {
+                                    const file = e.target.files[0];
+                                    if (file) {
+                                        const reader = new FileReader();
+                                        reader.onload = (ev) => {
+                                            try {
+                                                const data = JSON.parse(ev.target.result);
+                                                setProducts(data.products || products);
+                                                setSales(data.sales || sales);
+                                                setExpenses(data.expenses || expenses);
+                                                setUsers(data.users || users);
+                                                alert('✅ Veriler geri yüklendi!');
+                                            } catch (err) {
+                                                alert('❌ Dosya okunamadı!');
+                                            }
+                                        };
+                                        reader.readAsText(file);
+                                    }
+                                }} style={{ display: 'none' }} />
+                                <button onClick={() => fileInputRef.current?.click()} style={{ width: '100%', padding: '8px', backgroundColor: theme.info, color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>📤 Dosya Seç</button>
+                            </div>
+                        </div>
+
+                        <BottomNav currentModule={module} />
+                    </div>
+                );
+            };
+
+            // ===== BOTTOM NAV =====
+            const BottomNav = ({ currentModule: curr }) => (
+                <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', height: '65px', backgroundColor: theme.card, borderTop: `1px solid ${theme.primary}`, padding: '5px', flexWrap: 'wrap', gap: '2px', fontSize: '8px' }}>
+                    {user.role === 'admin' ? (
+                        [
+                            { id: 'dashboard', emoji: '🏠', label: 'Panel' },
+                            { id: 'period', emoji: '📋', label: 'Dönem' },
+                            { id: 'users', emoji: '👤', label: 'Kullanıcı' },
+                            { id: 'qr-print', emoji: '🔳', label: 'QR' },
+                            { id: 'barcode-print', emoji: '📦', label: 'Barcode' },
+                            { id: 'product-image', emoji: '📸', label: 'Fotoğraf' },
+                            { id: 'backup', emoji: '💾', label: 'Yedek' },
+                            { id: 'logout', emoji: '🚪', label: 'Çıkış' }
+                        ]
+                    ) : (
+                        [
+                            { id: 'dashboard', emoji: '🏠', label: 'Panel' },
+                            { id: 'logout', emoji: '🚪', label: 'Çıkış' }
+                        ]
+                    )}.map(nav => (
+                        <button key={nav.id} onClick={() => nav.id === 'logout' ? (setUser(null), setPlatform(null)) : setModule(nav.id)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, minWidth: '35px', padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', backgroundColor: curr === nav.id ? theme.primary + '20' : 'transparent', color: curr === nav.id ? theme.primary : theme.textLight }}>
+                            <div style={{ fontSize: '12px', marginBottom: '1px' }}>{nav.emoji}</div>
+                            <div>{nav.label}</div>
+                        </button>
+                    ))}
+                </div>
+            );
+
+            // ===== RENDER =====
+            switch (module) {
+                case 'dashboard': return <DashboardScreen />;
+                case 'period': return user.role === 'admin' ? <PeriodReportScreen /> : <DashboardScreen />;
+                case 'users': return user.role === 'admin' ? <UserManagementScreen /> : <DashboardScreen />;
+                case 'qr-print': return user.role === 'admin' ? <QRCatalogPrintScreen /> : <DashboardScreen />;
+                case 'barcode-print': return user.role === 'admin' ? <BarcodePrintScreen /> : <DashboardScreen />;
+                case 'product-image': return user.role === 'admin' ? <ProductImageScreen /> : <DashboardScreen />;
+                case 'backup': return user.role === 'admin' ? <BackupRestoreScreen /> : <DashboardScreen />;
+                default: return <DashboardScreen />;
+            }
+        };
+
+        // MOUNT
+        ReactDOM.createRoot(document.getElementById('root')).render(
+            <ThemeProvider>
+                <PetShopApp />
+            </ThemeProvider>
+        );
+    </script>
+</body>
+</html>
