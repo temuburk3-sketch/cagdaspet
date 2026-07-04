@@ -288,6 +288,29 @@
             link.click();
         };
 
+        // ========== GİRİŞ EKRANI ==========
+        const LoginScreen = ({ users, setUser, theme }) => {
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+
+            const tryLogin = () => setUser(users.find(u => u.username === username && u.password === password));
+
+            return (
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: theme.background }}>
+                    <div style={{ fontSize: '40px', marginBottom: '20px' }}>🐾</div>
+                    <div style={{ maxWidth: '350px', width: '90%', backgroundColor: theme.card, padding: '20px', borderRadius: '12px', borderTop: `4px solid ${theme.primary}` }}>
+                        <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '15px', color: theme.primary }}>Pet Shop Master v4.2</h2>
+                        <input placeholder="Kullanıcı Adı" value={username} onChange={(e) => setUsername(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && tryLogin()} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${theme.primary}`, marginBottom: '8px', color: theme.text, backgroundColor: theme.background, fontSize: '12px', fontFamily: 'inherit' }} />
+                        <input type="password" placeholder="Şifre" value={password} onChange={(e) => setPassword(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && tryLogin()} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${theme.primary}`, marginBottom: '12px', color: theme.text, backgroundColor: theme.background, fontSize: '12px', fontFamily: 'inherit' }} />
+                        <button onClick={tryLogin} style={{ width: '100%', padding: '8px', backgroundColor: theme.primary, color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px', fontSize: '12px' }}>Giriş</button>
+                        <div style={{ backgroundColor: theme.primary + '10', padding: '10px', borderRadius: '6px', fontSize: '11px', color: theme.text }}>
+                            Demo: admin/admin123 | kasa1/kasa123
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
         // ========== ANA UYGULAMA ==========
         const PetShopApp = () => {
             const { theme, updateTheme, allThemes } = useTheme();
@@ -344,23 +367,7 @@
 
             // ===== GİRİŞ =====
             if (!user) {
-                const [username, setUsername] = useState('');
-                const [password, setPassword] = useState('');
-
-                return (
-                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: theme.background }}>
-                        <div style={{ fontSize: '40px', marginBottom: '20px' }}>🐾</div>
-                        <div style={{ maxWidth: '350px', width: '90%', backgroundColor: theme.card, padding: '20px', borderRadius: '12px', borderTop: `4px solid ${theme.primary}` }}>
-                            <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '15px', color: theme.primary }}>Pet Shop Master v4.2</h2>
-                            <input placeholder="Kullanıcı Adı" value={username} onChange={(e) => setUsername(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && setUser(users.find(u => u.username === username && u.password === password))} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${theme.primary}`, marginBottom: '8px', color: theme.text, backgroundColor: theme.background, fontSize: '12px', fontFamily: 'inherit' }} />
-                            <input type="password" placeholder="Şifre" value={password} onChange={(e) => setPassword(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && setUser(users.find(u => u.username === username && u.password === password))} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: `1px solid ${theme.primary}`, marginBottom: '12px', color: theme.text, backgroundColor: theme.background, fontSize: '12px', fontFamily: 'inherit' }} />
-                            <button onClick={() => setUser(users.find(u => u.username === username && u.password === password))} style={{ width: '100%', padding: '8px', backgroundColor: theme.primary, color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px', fontSize: '12px' }}>Giriş</button>
-                            <div style={{ backgroundColor: theme.primary + '10', padding: '10px', borderRadius: '6px', fontSize: '11px', color: theme.text }}>
-                                Demo: admin/admin123 | kasa1/kasa123
-                            </div>
-                        </div>
-                    </div>
-                );
+                return <LoginScreen users={users} setUser={setUser} theme={theme} />;
             }
 
             // ===== DASHBOARD =====
@@ -723,7 +730,7 @@
             // ===== BOTTOM NAV =====
             const BottomNav = ({ currentModule: curr }) => (
                 <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', height: '65px', backgroundColor: theme.card, borderTop: `1px solid ${theme.primary}`, padding: '5px', flexWrap: 'wrap', gap: '2px', fontSize: '8px' }}>
-                    {user.role === 'admin' ? (
+                    {(user.role === 'admin' ? (
                         [
                             { id: 'dashboard', emoji: '🏠', label: 'Panel' },
                             { id: 'period', emoji: '📋', label: 'Dönem' },
@@ -739,7 +746,7 @@
                             { id: 'dashboard', emoji: '🏠', label: 'Panel' },
                             { id: 'logout', emoji: '🚪', label: 'Çıkış' }
                         ]
-                    )}.map(nav => (
+                    )).map(nav => (
                         <button key={nav.id} onClick={() => nav.id === 'logout' ? (setUser(null), setPlatform(null)) : setModule(nav.id)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, minWidth: '35px', padding: '4px', borderRadius: '6px', border: 'none', background: 'transparent', cursor: 'pointer', backgroundColor: curr === nav.id ? theme.primary + '20' : 'transparent', color: curr === nav.id ? theme.primary : theme.textLight }}>
                             <div style={{ fontSize: '12px', marginBottom: '1px' }}>{nav.emoji}</div>
                             <div>{nav.label}</div>
